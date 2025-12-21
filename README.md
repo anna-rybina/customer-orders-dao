@@ -1,74 +1,111 @@
-# Customer Orders DAO
+# Customer Orders Application with Hibernate
 
-Spring Boot приложение с реализацией DAO (Data Access Object) слоя для работы с базой данных.
+Spring Boot приложение для управления заказами клиентов с использованием JPA/Hibernate.
+
+## Описание
+
+Приложение переписано с JDBC на JPA/Hibernate. Реализованы Entity для таблиц, репозитории с EntityManager, настроена работа с PostgreSQL через Hibernate.
 
 ## Технологии
+
 - Java 17
-- Spring Boot 4.0.0
-- Spring JDBC (Data Access Object)
+- Spring Boot 3.2.0
+- Spring Data JPA / Hibernate 6.3
 - PostgreSQL 15
-- Docker
+- Docker & Docker Compose
 
+## Структура проекта
+```
+src/
+├── main/
+│ ├── java/com/github/annarybina/customerorders/
+│ │ ├── entity/
+│ │ │ ├── Customer.java # Сущность клиента (OneToMany)
+│ │ │ └── Order.java # Сущность заказа (ManyToOne)
+│ │ ├── repository/
+│ │ │ ├── OrderRepository.java # Репозиторий с EntityManager
+│ │ │ └── CustomerRepository.java # Дополнительный репозиторий
+│ │ ├── service/
+│ │ │ └── ProductService.java # Бизнес-логика
+│ │ ├── controller/
+│ │ │ └── ProductController.java # REST контроллер
+│ │ ├── config/
+│ │ │ └── DataInitializer.java # Инициализация тестовых данных
+│ │ └── CustomerOrdersDaoApplication.java
+│ └── resources/
+│ └── application.yaml # Конфигурация
+docker-compose.yml # Конфигурация PostgreSQL
+```
+
+
+## Отношения Entity
+
+- **Customer** → **Order**: `@OneToMany` (один клиент - много заказов)
+- **Order** → **Customer**: `@ManyToOne` (много заказов - одному клиенту)
+
+## API Endpoints
+`GET /products/fetch-product?name={customerName}`
+
+Возвращает список товаров, заказанных клиентом с указанным именем.
+
+Пример: `GET /products/fetch-product?name=Alexey`
+```json
+["Laptop", "Tablet", "Keyboard"]
+```
 ## Запуск приложения
-
-### 1. Запуск PostgreSQL в Docker
+1. Запуск базы данных (Docker)
 ```bash
-docker run --name postgres-dao -e POSTGRES_PASSWORD=password -p 5432:5432 -d postgres:15
+docker-compose up -d
 ```
-### 2. Запуск Spring Boot приложения
+2. Запуск приложения
 ```bash
-   mvn spring-boot:run
+mvn spring-boot:run
 ```
-### 3. Проверка работы
+Или через IDE: запусти CustomerOrdersDaoApplication
 
-#### Откройте в браузере:
-
-    http://localhost:8080/products/fetch-product?name=Alexey
-
-    http://localhost:8080/products/fetch-product?name=Ivan
-
-    http://localhost:8080/products/fetch-product?name=Maria
-
-#### Примеры запросов
-
-- **GET** /products/fetch-product?name=Alexey
-
-**Ответ**: ["Laptop","Tablet","Keyboard"]
-
-- **GET** /products/fetch-product?name=Ivan  
-
-**Ответ**: ["Smartphone"]
-
-- **GET** /products/fetch-product?name=Maria
-
-**Ответ**: ["Monitor"]
-
-##  Структура проекта
-```text
-src/main/java/com/github/annarybina/customerorders/
-├── CustomerOrdersDaoApplication.java    # Главный класс
-├── config/DatabaseConfig.java           # Конфигурация JDBC
-├── controller/ProductController.java    # REST контроллер
-├── repository/OrderRepository.java      # DAO слой
-└── service/ProductService.java          # Сервисный слой
+3. Проверка работы
+```bash
+curl "http://localhost:8080/products/fetch-product?name=Alexey"
 ```
-## Файлы конфигурации
-- schema.sql - создание таблиц и тестовые данные
-- find_product_by_name.sql - SQL запрос с именованным параметром
-- application.yaml - настройки приложения
+## Конфигурация
+#### База данных
+- PostgreSQL 15 в Docker контейнере
 
+- Порт: 5432
 
+- БД: postgres
 
-## Функциональность
-✅ Spring Boot с spring-boot-starter-jdbc и spring-boot-starter-web
+- Пользователь: postgres
 
-✅ Автоматическое создание таблиц через schema.sql
+- Пароль: password
 
-✅ SQL запрос с именованным параметром :name
+#### Hibernate
+- DDL strategy: create-drop (для разработки)
 
-✅ DAO слой с использованием NamedParameterJdbcTemplate
+- SQL logging: enabled
 
-✅ REST endpoint /products/fetch-product
+- Диалект: PostgreSQL
 
-✅ Работа с PostgreSQL через Docker
+## Особенности реализации
+1. Полный переход на JPA: вместо JDBC Template используется EntityManager
+
+2. Автоматическое создание схемы: Hibernate управляет созданием таблиц
+
+3. Инициализация данных: через DataInitializer при старте приложения
+
+4. JPQL запросы: вместо нативных SQL в репозиториях
+
+## Тестовые данные
+При запуске автоматически создаются:
+
+- 4 клиента (Alexey Ivanov, Ivan Petrov, Maria Sidorova, Alexey Smirnov)
+
+- 5 заказов на различные товары
+
+## Миграции
+Для перехода на продакшен рекомендуется:
+
+1. Изменить ddl-auto на validate или none
+
+2. Использовать Flyway/Liquibase для миграций схемы
 
